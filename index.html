@@ -233,7 +233,7 @@
     .debug-box {
       margin-top: 12px;
       font-family: "SF Mono", Menlo, monospace;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       color: var(--muted);
       text-align: center;
       word-break: break-all;
@@ -304,7 +304,7 @@
     </div>
 
     <div class="grid-2">
-      <!-- Ajastin (kertahälytys / intervalli) -->
+      <!-- Ajastin -->
       <div class="card" id="timerCard">
         <div class="card-header">
           <span class="card-label">Ajastin</span>
@@ -354,7 +354,6 @@
     const statusPill = document.getElementById('statusPill');
     const rawHex = document.getElementById('rawHex');
 
-    // Antureiden tila
     const probes = {
       1: {
         card: document.getElementById('card1'),
@@ -384,7 +383,6 @@
       }
     };
 
-    // Tilavalikon vaihto (Tavoite <-> Alue)
     [1, 2].forEach(num => {
       const p = probes[num];
       p.mode.addEventListener('change', () => {
@@ -398,14 +396,15 @@
       });
     });
 
-    // Äänihälytys
     let audioCtx = null;
     let beepInterval = null;
     let isSilenced = false;
 
     function ensureAudio() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
     }
 
     function playSingleBeep(freq = 880, dur = 0.22) {
@@ -457,7 +456,6 @@
       silenceBtn.classList.remove('active');
     });
 
-    // Bluetooth-datan purku
     function bcd(byte) {
       return ((byte >> 4) * 10) + (byte & 0x0F);
     }
@@ -470,17 +468,14 @@
 
     function parsePacket(data) {
       if (data.length < 14 || data[0] !== 0xAA || data[1] !== 0x55) return;
-
       const p1C = bcd(data[3]) * 10 + (data[4] >> 4) + (data[4] & 0x0F) * 0.1;
       const p2C = bcd(data[5]) * 10 + (data[6] >> 4) + (data[6] & 0x0F) * 0.1;
-
       updateProbe(1, p1C);
       updateProbe(2, p2C);
     }
 
     function updateProbe(num, tempC) {
       const p = probes[num];
-
       if (tempC < -20 || tempC > 350 || isNaN(tempC)) {
         p.temp.textContent = '--';
         p.tempF.textContent = '-- °F';
@@ -521,15 +516,28 @@
         p.card.classList.remove('alarm');
         p.reason.textContent = '';
       }
-
       updateSilenceBar();
     }
 
-    // Bluetooth-yhteys
+    function formatError(err) {
+      if (!err) return 'Tuntematon virhe (tyhjä vastaus)';
+      if (typeof err === 'string') return err;
+      return err.message || err.name || JSON.stringify(err);
+    }
+
     connectBtn.addEventListener('click', async () => {
+      let step = 'Aloitus';
       try {
         ensureAudio();
+
+        if (!navigator.bluetooth) {
+          throw new Error('Tämä selain ei tue Web Bluetoothia. Avaa sivu Bluefy-selaimessa.');
+        }
+
+        step = 'Laitevalitsin';
         statusPill.textContent = 'Etsitään...';
+        rawHex.textContent = '';
+
         const device = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
           optionalServices: [SERVICE_UUID]
@@ -542,12 +550,20 @@
           connectBtn.textContent = 'Yhdistä uudelleen';
         });
 
+        step = 'GATT-yhteys';
         statusPill.textContent = 'Yhdistetään...';
         const server = await device.gatt.connect();
+
+        step = 'Palvelu 0x1000';
         const service = await server.getPrimaryService(SERVICE_UUID);
+
+        step = 'Ominaisuus 0x1002';
         const notifyChar = await service.getCharacteristic(NOTIFY_CHAR_UUID);
+
+        step = 'Ominaisuus 0x1001';
         const writeChar = await service.getCharacteristic(WRITE_CHAR_UUID);
 
+        step = 'Notify-käynnistys';
         await notifyChar.startNotifications();
         notifyChar.addEventListener('characteristicvaluechanged', (event) => {
           const data = new Uint8Array(event.target.value.buffer);
@@ -555,10 +571,15 @@
           parsePacket(data);
         });
 
+        step = 'Herätyskomento (01)';
         const wakeCmd = new Uint8Array([0x01]);
-        if (writeChar.writeValueWithoutResponse) {
-          await writeChar.writeValueWithoutResponse(wakeCmd);
-        } else {
+        try {
+          if (typeof writeChar.writeValueWithoutResponse === 'function') {
+            await writeChar.writeValueWithoutResponse(wakeCmd);
+          } else {
+            await writeChar.writeValue(wakeCmd);
+          }
+        } catch (writeErr) {
           await writeChar.writeValue(wakeCmd);
         }
 
@@ -568,11 +589,11 @@
         connectBtn.textContent = device.name || 'Mustang / ICSKY';
       } catch (error) {
         statusPill.textContent = 'Virhe';
-        rawHex.textContent = `Virhe: ${error.message}`;
+        rawHex.textContent = `Virhe vaiheessa "${step}": ${formatError(error)}`;
       }
     });
 
-    // Ajastin (kertahälytys / intervalli)
+    // Ajastin
     const timerCard = document.getElementById('timerCard');
     const timerDisplay = document.getElementById('timerDisplay');
     const timerState = document.getElementById('timerState');
@@ -661,7 +682,7 @@
 
     timerDisplay.textContent = formatMS(readTimerInputs());
 
-    // Juokseva ajanotto (sekuntikello)
+    // Juokseva ajanotto
     const swDisplay = document.getElementById('swDisplay');
     const swState = document.getElementById('swState');
     const swToggleBtn = document.getElementById('swToggleBtn');
