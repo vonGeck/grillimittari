@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grillimittari</title>
+  <style>
+    :root {
+      --bg: #111111;
+      --surface: #1c1c1e;
+      --surface-2: #252528;
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --accent: #ff6b35;
+      --ok: #30d158;
+      --alert: #ff453a;
+      --blue: #0a84ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 720px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin: 0;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+    .status-pill {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 6px 12px;
+      border-radius: 99px;
+    }
+    .status-pill.connected {
+      color: var(--ok);
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button#connectBtn {
+      background-color: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 15px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border-radius: 14px;
+      width: 100%;
+      margin-bottom: 18px;
+    }
+    button#connectBtn.connected {
+      background-color: var(--surface);
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 20px;
+      border: 2px solid transparent;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+    .probe-card {
+      text-align: center;
+    }
+    .card.alarm {
+      border-color: var(--alert);
+      background: #2c1414;
+      animation: pulseBorder 1.2s infinite;
+    }
+    @keyframes pulseBorder {
+      0%, 100% { border-color: var(--alert); }
+      50% { border-color: #ff8a80; }
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .card-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .mode-select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid #3a3a3c;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+    .temp-value {
+      font-size: 4rem;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      margin: 10px 0 6px;
+    }
+    .temp-unit {
+      font-size: 1.5rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 2px;
+    }
+    .temp-f {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .alarm-reason {
+      font-size: 0.82rem;
+      color: #ff9e98;
+      font-weight: 600;
+      min-height: 1.1em;
+      margin-bottom: 8px;
+    }
+    .controls-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #2c2c2e;
+      flex-wrap: wrap;
+    }
+    .controls-row label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .num-input {
+      width: 64px;
+      background: #000;
+      color: var(--text);
+      border: 1px solid #3a3a3c;
+      border-radius: 8px;
+      padding: 6px;
+      font-size: 0.95rem;
+      text-align: center;
+      font-weight: 600;
+    }
+    .time-display {
+      font-family: "SF Mono", Menlo, monospace;
+      font-size: 2.3rem;
+      font-weight: 700;
+      text-align: center;
+      margin: 10px 0 14px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    .btn-small {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid #3a3a3c;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      flex: 1;
+    }
+    .btn-small.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-small.danger {
+      background: var(--alert);
+      border-color: var(--alert);
+      color: #fff;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .silence-bar {
+      display: none;
+      width: 100%;
+      background: var(--alert);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .silence-bar.active {
+      display: block;
+    }
+    .debug-box {
+      margin-top: 12px;
+      font-family: "SF Mono", Menlo, monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      word-break: break-all;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Grillimittari</h1>
+      <div class="status-pill" id="statusPill">Ei yhteyttä</div>
+    </header>
+
+    <button id="connectBtn">Yhdistä Mustang-mittariin</button>
+    <button id="silenceBtn" class="silence-bar">Hiljennä hälytys</button>
+
+    <div class="grid-2">
+      <!-- Anturi 1 -->
+      <div class="card probe-card" id="card1">
+        <div class="card-header">
+          <span class="card-label">Anturi 1</span>
+          <select id="mode1" class="mode-select">
+            <option value="target">Tavoite</option>
+            <option value="range">Alue (Range)</option>
+          </select>
+        </div>
+        <div class="temp-value"><span id="temp1">--</span><span class="temp-unit">°C</span></div>
+        <div class="temp-f" id="temp1f">-- °F</div>
+        <div class="alarm-reason" id="reason1"></div>
+
+        <div class="controls-row" id="targetRow1">
+          <label for="target1">Tavoite °C</label>
+          <input type="number" id="target1" class="num-input" placeholder="--" min="-20" max="350">
+        </div>
+        <div class="controls-row hidden" id="rangeRow1">
+          <label for="min1">Min</label>
+          <input type="number" id="min1" class="num-input" placeholder="--" min="-20" max="350">
+          <label for="max1">Max</label>
+          <input type="number" id="max1" class="num-input" placeholder="--" min="-20" max="350">
+        </div>
+      </div>
+
+      <!-- Anturi 2 -->
+      <div class="card probe-card" id="card2">
+        <div class="card-header">
+          <span class="card-label">Anturi 2</span>
+          <select id="mode2" class="mode-select">
+            <option value="target">Tavoite</option>
+            <option value="range">Alue (Range)</option>
+          </select>
+        </div>
+        <div class="temp-value"><span id="temp2">--</span><span class="temp-unit">°C</span></div>
+        <div class="temp-f" id="temp2f">-- °F</div>
+        <div class="alarm-reason" id="reason2"></div>
+
+        <div class="controls-row" id="targetRow2">
+          <label for="target2">Tavoite °C</label>
+          <input type="number" id="target2" class="num-input" placeholder="--" min="-20" max="350">
+        </div>
+        <div class="controls-row hidden" id="rangeRow2">
+          <label for="min2">Min</label>
+          <input type="number" id="min2" class="num-input" placeholder="--" min="-20" max="350">
+          <label for="max2">Max</label>
+          <input type="number" id="max2" class="num-input" placeholder="--" min="-20" max="350">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Ajastin (kertahälytys / intervalli) -->
+      <div class="card" id="timerCard">
+        <div class="card-header">
+          <span class="card-label">Ajastin</span>
+          <span id="timerState" style="font-size:0.78rem;color:var(--muted);">Valmis</span>
+        </div>
+        <div class="time-display" id="timerDisplay">00:00</div>
+        <div class="controls-row" style="border-top:none;padding-top:0;">
+          <label for="timerMin">Min</label>
+          <input type="number" id="timerMin" class="num-input" value="15" min="0" max="999">
+          <label for="timerSec">Sek</label>
+          <input type="number" id="timerSec" class="num-input" value="0" min="0" max="59">
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="timerRepeat">
+          <label for="timerRepeat">Toista intervallina</label>
+        </div>
+        <div class="btn-row">
+          <button id="timerToggleBtn" class="btn-small primary">Käynnistä</button>
+          <button id="timerResetBtn" class="btn-small">Nollaa</button>
+        </div>
+      </div>
+
+      <!-- Juokseva ajanotto -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-label">Ajanotto</span>
+          <span id="swState" style="font-size:0.78rem;color:var(--muted);">Pysäytetty</span>
+        </div>
+        <div class="time-display" id="swDisplay">00:00:00</div>
+        <div class="btn-row" style="margin-top:46px;">
+          <button id="swToggleBtn" class="btn-small primary">Käynnistä</button>
+          <button id="swResetBtn" class="btn-small">Nollaa</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="debug-box" id="rawHex"></div>
+  </div>
+
+  <script>
+    const SERVICE_UUID = 0x1000;
+    const WRITE_CHAR_UUID = 0x1001;
+    const NOTIFY_CHAR_UUID = 0x1002;
+
+    const connectBtn = document.getElementById('connectBtn');
+    const silenceBtn = document.getElementById('silenceBtn');
+    const statusPill = document.getElementById('statusPill');
+    const rawHex = document.getElementById('rawHex');
+
+    // Antureiden tila
+    const probes = {
+      1: {
+        card: document.getElementById('card1'),
+        mode: document.getElementById('mode1'),
+        temp: document.getElementById('temp1'),
+        tempF: document.getElementById('temp1f'),
+        reason: document.getElementById('reason1'),
+        targetRow: document.getElementById('targetRow1'),
+        rangeRow: document.getElementById('rangeRow1'),
+        target: document.getElementById('target1'),
+        min: document.getElementById('min1'),
+        max: document.getElementById('max1'),
+        inAlarm: false
+      },
+      2: {
+        card: document.getElementById('card2'),
+        mode: document.getElementById('mode2'),
+        temp: document.getElementById('temp2'),
+        tempF: document.getElementById('temp2f'),
+        reason: document.getElementById('reason2'),
+        targetRow: document.getElementById('targetRow2'),
+        rangeRow: document.getElementById('rangeRow2'),
+        target: document.getElementById('target2'),
+        min: document.getElementById('min2'),
+        max: document.getElementById('max2'),
+        inAlarm: false
+      }
+    };
+
+    // Tilavalikon vaihto (Tavoite <-> Alue)
+    [1, 2].forEach(num => {
+      const p = probes[num];
+      p.mode.addEventListener('change', () => {
+        const isRange = p.mode.value === 'range';
+        p.targetRow.classList.toggle('hidden', isRange);
+        p.rangeRow.classList.toggle('hidden', !isRange);
+        p.card.classList.remove('alarm');
+        p.reason.textContent = '';
+        p.inAlarm = false;
+        updateSilenceBar();
+      });
+    });
+
+    // Äänihälytys
+    let audioCtx = null;
+    let beepInterval = null;
+    let isSilenced = false;
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSingleBeep(freq = 880, dur = 0.22) {
+      try {
+        ensureAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.16;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        setTimeout(() => osc.stop(), dur * 1000);
+      } catch (e) {}
+    }
+
+    function startAlarmSound() {
+      if (beepInterval || isSilenced) return;
+      playSingleBeep(880, 0.22);
+      beepInterval = setInterval(() => playSingleBeep(880, 0.22), 1400);
+    }
+
+    function stopAlarmSound() {
+      if (beepInterval) {
+        clearInterval(beepInterval);
+        beepInterval = null;
+      }
+    }
+
+    function updateSilenceBar() {
+      const anyAlarm = probes[1].inAlarm || probes[2].inAlarm || timerAlarmActive;
+      silenceBtn.classList.toggle('active', anyAlarm && !isSilenced);
+      if (anyAlarm && !isSilenced) {
+        startAlarmSound();
+      } else {
+        stopAlarmSound();
+      }
+      if (!anyAlarm) {
+        isSilenced = false;
+      }
+    }
+
+    silenceBtn.addEventListener('click', () => {
+      isSilenced = true;
+      timerAlarmActive = false;
+      timerCard.classList.remove('alarm');
+      stopAlarmSound();
+      silenceBtn.classList.remove('active');
+    });
+
+    // Bluetooth-datan purku
+    function bcd(byte) {
+      return ((byte >> 4) * 10) + (byte & 0x0F);
+    }
+
+    function buf2hex(buffer) {
+      return [...new Uint8Array(buffer)]
+        .map(x => x.toString(16).padStart(2, '0').toUpperCase())
+        .join(' ');
+    }
+
+    function parsePacket(data) {
+      if (data.length < 14 || data[0] !== 0xAA || data[1] !== 0x55) return;
+
+      const p1C = bcd(data[3]) * 10 + (data[4] >> 4) + (data[4] & 0x0F) * 0.1;
+      const p2C = bcd(data[5]) * 10 + (data[6] >> 4) + (data[6] & 0x0F) * 0.1;
+
+      updateProbe(1, p1C);
+      updateProbe(2, p2C);
+    }
+
+    function updateProbe(num, tempC) {
+      const p = probes[num];
+
+      if (tempC < -20 || tempC > 350 || isNaN(tempC)) {
+        p.temp.textContent = '--';
+        p.tempF.textContent = '-- °F';
+        p.reason.textContent = '';
+        p.card.classList.remove('alarm');
+        p.inAlarm = false;
+        updateSilenceBar();
+        return;
+      }
+
+      const tempF = (tempC * 9 / 5) + 32;
+      p.temp.textContent = Math.round(tempC);
+      p.tempF.textContent = `${tempF.toFixed(1)} °F`;
+
+      let alarmMsg = '';
+      if (p.mode.value === 'target') {
+        const target = parseFloat(p.target.value);
+        if (!isNaN(target) && tempC >= target) {
+          alarmMsg = `Tavoite saavutettu (${target} °C)`;
+        }
+      } else {
+        const minVal = parseFloat(p.min.value);
+        const maxVal = parseFloat(p.max.value);
+        if (!isNaN(minVal) && tempC < minVal) {
+          alarmMsg = `Alle alarajan (${minVal} °C)`;
+        } else if (!isNaN(maxVal) && tempC > maxVal) {
+          alarmMsg = `Yli ylärajan (${maxVal} °C)`;
+        }
+      }
+
+      if (alarmMsg) {
+        if (!p.inAlarm) isSilenced = false;
+        p.inAlarm = true;
+        p.card.classList.add('alarm');
+        p.reason.textContent = alarmMsg;
+      } else {
+        p.inAlarm = false;
+        p.card.classList.remove('alarm');
+        p.reason.textContent = '';
+      }
+
+      updateSilenceBar();
+    }
+
+    // Bluetooth-yhteys
+    connectBtn.addEventListener('click', async () => {
+      try {
+        ensureAudio();
+        statusPill.textContent = 'Etsitään...';
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [SERVICE_UUID]
+        });
+
+        device.addEventListener('gattserverdisconnected', () => {
+          statusPill.textContent = 'Yhteys katkesi';
+          statusPill.classList.remove('connected');
+          connectBtn.classList.remove('connected');
+          connectBtn.textContent = 'Yhdistä uudelleen';
+        });
+
+        statusPill.textContent = 'Yhdistetään...';
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        const notifyChar = await service.getCharacteristic(NOTIFY_CHAR_UUID);
+        const writeChar = await service.getCharacteristic(WRITE_CHAR_UUID);
+
+        await notifyChar.startNotifications();
+        notifyChar.addEventListener('characteristicvaluechanged', (event) => {
+          const data = new Uint8Array(event.target.value.buffer);
+          rawHex.textContent = `Raakadata: ${buf2hex(event.target.value.buffer)}`;
+          parsePacket(data);
+        });
+
+        const wakeCmd = new Uint8Array([0x01]);
+        if (writeChar.writeValueWithoutResponse) {
+          await writeChar.writeValueWithoutResponse(wakeCmd);
+        } else {
+          await writeChar.writeValue(wakeCmd);
+        }
+
+        statusPill.textContent = 'Yhdistetty';
+        statusPill.classList.add('connected');
+        connectBtn.classList.add('connected');
+        connectBtn.textContent = device.name || 'Mustang / ICSKY';
+      } catch (error) {
+        statusPill.textContent = 'Virhe';
+        rawHex.textContent = `Virhe: ${error.message}`;
+      }
+    });
+
+    // Ajastin (kertahälytys / intervalli)
+    const timerCard = document.getElementById('timerCard');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerState = document.getElementById('timerState');
+    const timerMin = document.getElementById('timerMin');
+    const timerSec = document.getElementById('timerSec');
+    const timerRepeat = document.getElementById('timerRepeat');
+    const timerToggleBtn = document.getElementById('timerToggleBtn');
+    const timerResetBtn = document.getElementById('timerResetBtn');
+
+    let timerRemaining = 0;
+    let timerInterval = null;
+    let timerDuration = 0;
+    let timerAlarmActive = false;
+
+    function formatMS(totalSec) {
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function readTimerInputs() {
+      const m = Math.max(0, parseInt(timerMin.value || '0', 10));
+      const s = Math.max(0, Math.min(59, parseInt(timerSec.value || '0', 10)));
+      return m * 60 + s;
+    }
+
+    timerToggleBtn.addEventListener('click', () => {
+      ensureAudio();
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerToggleBtn.textContent = 'Jatka';
+        timerState.textContent = 'Tauolla';
+      } else {
+        if (timerRemaining <= 0) {
+          timerDuration = readTimerInputs();
+          if (timerDuration <= 0) return;
+          timerRemaining = timerDuration;
+        }
+        timerAlarmActive = false;
+        timerCard.classList.remove('alarm');
+        updateSilenceBar();
+        timerDisplay.textContent = formatMS(timerRemaining);
+        timerToggleBtn.textContent = 'Tauko';
+        timerState.textContent = timerRepeat.checked ? 'Intervalli' : 'Käynnissä';
+
+        timerInterval = setInterval(() => {
+          timerRemaining--;
+          if (timerRemaining <= 0) {
+            playSingleBeep(1046, 0.35);
+            setTimeout(() => playSingleBeep(1046, 0.35), 450);
+
+            if (timerRepeat.checked) {
+              timerRemaining = timerDuration;
+              timerDisplay.textContent = formatMS(timerRemaining);
+            } else {
+              clearInterval(timerInterval);
+              timerInterval = null;
+              timerRemaining = 0;
+              timerDisplay.textContent = '00:00';
+              timerToggleBtn.textContent = 'Käynnistä';
+              timerState.textContent = 'Valmis!';
+              timerAlarmActive = true;
+              isSilenced = false;
+              timerCard.classList.add('alarm');
+              updateSilenceBar();
+            }
+          } else {
+            timerDisplay.textContent = formatMS(timerRemaining);
+          }
+        }, 1000);
+      }
+    });
+
+    timerResetBtn.addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRemaining = 0;
+      timerAlarmActive = false;
+      timerCard.classList.remove('alarm');
+      timerDisplay.textContent = formatMS(readTimerInputs());
+      timerToggleBtn.textContent = 'Käynnistä';
+      timerState.textContent = 'Valmis';
+      updateSilenceBar();
+    });
+
+    timerDisplay.textContent = formatMS(readTimerInputs());
+
+    // Juokseva ajanotto (sekuntikello)
+    const swDisplay = document.getElementById('swDisplay');
+    const swState = document.getElementById('swState');
+    const swToggleBtn = document.getElementById('swToggleBtn');
+    const swResetBtn = document.getElementById('swResetBtn');
+
+    let swElapsed = 0;
+    let swInterval = null;
+
+    function formatHMS(totalSec) {
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    swToggleBtn.addEventListener('click', () => {
+      if (swInterval) {
+        clearInterval(swInterval);
+        swInterval = null;
+        swToggleBtn.textContent = 'Jatka';
+        swState.textContent = 'Tauolla';
+      } else {
+        swToggleBtn.textContent = 'Tauko';
+        swState.textContent = 'Käynnissä';
+        swInterval = setInterval(() => {
+          swElapsed++;
+          swDisplay.textContent = formatHMS(swElapsed);
+        }, 1000);
+      }
+    });
+
+    swResetBtn.addEventListener('click', () => {
+      clearInterval(swInterval);
+      swInterval = null;
+      swElapsed = 0;
+      swDisplay.textContent = '00:00:00';
+      swToggleBtn.textContent = 'Käynnistä';
+      swState.textContent = 'Pysäytetty';
+    });
+  </script>
+</body>
+</html>
