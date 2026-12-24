@@ -201,6 +201,11 @@
       border-color: var(--accent);
       color: #fff;
     }
+    .btn-small.danger {
+      background: var(--alert);
+      border-color: var(--alert);
+      color: #fff;
+    }
     .checkbox-row {
       display: flex;
       align-items: center;
@@ -533,12 +538,8 @@
         statusPill.textContent = 'Etsitään...';
         rawHex.textContent = '';
 
-        // Käytetään suoraa suodatinta (Bluefy-yhteensopivampi kuin acceptAllDevices)
         const device = await navigator.bluetooth.requestDevice({
-          filters: [
-            { namePrefix: 'ICSKY' },
-            { services: [SERVICE_UUID] }
-          ],
+          acceptAllDevices: true,
           optionalServices: [SERVICE_UUID]
         });
 
@@ -635,3 +636,92 @@
         timerAlarmActive = false;
         timerCard.classList.remove('alarm');
         updateSilenceBar();
+        timerDisplay.textContent = formatMS(timerRemaining);
+        timerToggleBtn.textContent = 'Tauko';
+        timerState.textContent = timerRepeat.checked ? 'Intervalli' : 'Käynnissä';
+
+        timerInterval = setInterval(() => {
+          timerRemaining--;
+          if (timerRemaining <= 0) {
+            playSingleBeep(1046, 0.35);
+            setTimeout(() => playSingleBeep(1046, 0.35), 450);
+
+            if (timerRepeat.checked) {
+              timerRemaining = timerDuration;
+              timerDisplay.textContent = formatMS(timerRemaining);
+            } else {
+              clearInterval(timerInterval);
+              timerInterval = null;
+              timerRemaining = 0;
+              timerDisplay.textContent = '00:00';
+              timerToggleBtn.textContent = 'Käynnistä';
+              timerState.textContent = 'Valmis!';
+              timerAlarmActive = true;
+              isSilenced = false;
+              timerCard.classList.add('alarm');
+              updateSilenceBar();
+            }
+          } else {
+            timerDisplay.textContent = formatMS(timerRemaining);
+          }
+        }, 1000);
+      }
+    });
+
+    timerResetBtn.addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRemaining = 0;
+      timerAlarmActive = false;
+      timerCard.classList.remove('alarm');
+      timerDisplay.textContent = formatMS(readTimerInputs());
+      timerToggleBtn.textContent = 'Käynnistä';
+      timerState.textContent = 'Valmis';
+      updateSilenceBar();
+    });
+
+    timerDisplay.textContent = formatMS(readTimerInputs());
+
+    // Juokseva ajanotto
+    const swDisplay = document.getElementById('swDisplay');
+    const swState = document.getElementById('swState');
+    const swToggleBtn = document.getElementById('swToggleBtn');
+    const swResetBtn = document.getElementById('swResetBtn');
+
+    let swElapsed = 0;
+    let swInterval = null;
+
+    function formatHMS(totalSec) {
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    swToggleBtn.addEventListener('click', () => {
+      if (swInterval) {
+        clearInterval(swInterval);
+        swInterval = null;
+        swToggleBtn.textContent = 'Jatka';
+        swState.textContent = 'Tauolla';
+      } else {
+        swToggleBtn.textContent = 'Tauko';
+        swState.textContent = 'Käynnissä';
+        swInterval = setInterval(() => {
+          swElapsed++;
+          swDisplay.textContent = formatHMS(swElapsed);
+        }, 1000);
+      }
+    });
+
+    swResetBtn.addEventListener('click', () => {
+      clearInterval(swInterval);
+      swInterval = null;
+      swElapsed = 0;
+      swDisplay.textContent = '00:00:00';
+      swToggleBtn.textContent = 'Käynnistä';
+      swState.textContent = 'Pysäytetty';
+    });
+  </script>
+</body>
+</html>
